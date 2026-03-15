@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Local AI Assistant - Sandbox Compatible</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .model-selector {
+            margin-bottom: 20px;
+        }
+
+        .model-selector select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            background: white;
+        }
+
+        .input-section {
+            margin-bottom: 20px;
+        }
+
+        .input-section textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            resize: vertical;
+            min-height: 120px;
+            font-family: inherit;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .primary-btn {
+            background: #667eea;
+            color: white;
+        }
+
+        .primary-btn:hover {
+            background: #5a6fd8;
+            transform: translateY(-2px);
+        }
+
+        .secondary-btn {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .secondary-btn:hover {
+            background: #e0e0e0;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .status {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        .status.loading {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+
+        .status.ready {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .output-section {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            min-height: 100px;
+            border: 2px solid #e9ecef;
+        }
+
+        .output-section h3 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .output-content {
+            color: #555;
+            line-height: 1.6;
+            white-space: pre-wrap;
+        }
+
+        .performance-info {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #666;
+            text-align: right;
+        }
+
+        .task-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .task-btn {
+            padding: 8px 16px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 20px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .task-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .task-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .button-group {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 Local AI Assistant</h1>
+            <p class="subtitle">Sandbox-compatible version for CodePen/JSFiddle</p>
+        </div>
+
+        <div class="task-selector">
+            <button class="task-btn active" data-task="text-generation">Text Generation</button>
+            <button class="task-btn" data-task="sentiment-analysis">Sentiment Analysis</button>
+            <button class="task-btn" data-task="translation">Translation</button>
+            <button class="task-btn" data-task="question-answering">Q&A</button>
+        </div>
+
+        <div class="model-selector">
+            <select id="modelSelect">
+                <option value="Xenova/gpt2">GPT-2 (Small)</option>
+                <option value="HuggingFaceTB/SmolLM2-135M-Instruct">SmolLM2-135M</option>
+                <option value="HuggingFaceTB/SmolLM2-360M-Instruct">SmolLM2-360M</option>
+                <option value="Xenova/distilbert-base-uncased-finetuned-sst-2-english">DistilBERT (Sentiment)</option>
+                <option value="Xenova/t5-small">T5-Small (Translation)</option>
+            </select>
+        </div>
+
+        <div class="input-section">
+            <textarea id="inputText" placeholder="Enter your text here...">Hello! How are you doing today?</textarea>
+        </div>
+
+        <div class="button-group">
+            <button id="runBtn" class="primary-btn">🚀 Run AI Model</button>
+            <button id="clearBtn" class="secondary-btn">🗑️ Clear</button>
+        </div>
+
+        <div id="status" class="status" style="display: none;"></div>
+
+        <div class="output-section">
+            <h3>Output:</h3>
+            <div id="output" class="output-content">Ready to run AI locally in your browser!</div>
+            <div id="performance" class="performance-info"></div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.0';
+
+        // FIXED: Disable browser cache for sandboxed environments
+        env.allowLocalModels = false;
+        env.useBrowserCache = false; // FIXED: This was causing the sandbox error
+        env.backends.onnx.wasm.numThreads = 4;
+        env.backends.onnx.wasm.simd = true;
+
+        let currentPipeline = null;
+        let currentTask = 'text-generation';
+
+        // DOM elements
+        const inputText = document.getElementById('inputText');
+        const output = document.getElementById('output');
+        const runBtn = document.getElementById('runBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const status = document.getElementById('status');
+        const modelSelect = document.getElementById('modelSelect');
+        const performance = document.getElementById('performance');
+
+        // Task buttons
+        const taskButtons = document.querySelectorAll('.task-btn');
+        
+        taskButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                taskButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentTask = btn.dataset.task;
+                updateModelOptions();
+            });
+        });
+
+        function updateModelOptions() {
+            const models = {
+                'text-generation': [
+                    'Xenova/gpt2',
+                    'HuggingFaceTB/SmolLM2-135M-Instruct',
+                    'HuggingFaceTB/SmolLM2-360M-Instruct'
+                ],
+                'sentiment-analysis': [
+                    'Xenova/distilbert-base-uncased-finetuned-sst-2-english'
+                ],
+                'translation': [
+                    'Xenova/t5-small'
+                ],
+                'question-answering': [
+                    'Xenova/distilbert-base-cased-distilled-squad'
+                ]
+            };
+
+            modelSelect.innerHTML = '';
+            models[currentTask]?.forEach(model => {
+                const option = document.createElement('option');
+                option.value = model;
+                option.textContent = model.split('/')[1];
+                modelSelect.appendChild(option);
+            });
+        }
+
+        function showStatus(message, type = 'loading') {
+            status.style.display = 'block';
+            status.className = `status ${type}`;
+            status.textContent = message;
+        }
+
+        function hideStatus() {
+            status.style.display = 'none';
+        }
+
+        function getCurrentTime() {
+            return typeof performance !== 'undefined' && performance.now ? 
+                   performance.now() : Date.now();
+        }
+
+        async function loadModel() {
+            const modelName = modelSelect.value;
+            showStatus(`Loading ${modelName}...`, 'loading');
+            
+            try {
+                currentPipeline = await pipeline(currentTask, modelName, {
+                    device: 'cpu',
+                    dtype: 'fp32'
+                });
+                
+                showStatus('Model loaded successfully!', 'ready');
+                setTimeout(hideStatus, 2000);
+            } catch (error) {
+                console.error('Error loading model:', error);
+                showStatus('Error loading model', 'error');
+            }
+        }
+
+        async function runInference() {
+            if (!currentPipeline) {
+                await loadModel();
+                if (!currentPipeline) return;
+            }
+
+            const input = inputText.value.trim();
+            if (!input) {
+                showStatus('Please enter some text', 'error');
+                return;
+            }
+
+            runBtn.disabled = true;
+            showStatus('Running inference...', 'loading');
+            
+            const startTime = getCurrentTime();
+
+            try {
+                let result;
+                
+                switch (currentTask) {
+                    case 'text-generation':
+                        result = await currentPipeline(input, {
+                            max_length: 100,
+                            num_return_sequences: 1,
+                            temperature: 0.7
+                        });
+                        output.textContent = result[0].generated_text;
+                        break;
+                        
+                    case 'sentiment-analysis':
+                        result = await currentPipeline(input);
+                        output.textContent = `Label: ${result[0].label}\nConfidence: ${(result[0].score * 100).toFixed(1)}%`;
+                        break;
+                        
+                    case 'translation':
+                        result = await currentPipeline(input);
+                        output.textContent = result[0].translation_text;
+                        break;
+                        
+                    case 'question-answering':
+                        const context = "Transformers.js is a JavaScript library that allows you to run Hugging Face models directly in the browser.";
+                        result = await currentPipeline({
+                            question: input,
+                            context: context
+                        });
+                        output.textContent = `Answer: ${result.answer}\nScore: ${(result.score * 100).toFixed(1)}%`;
+                        break;
+                        
+                    default:
+                        output.textContent = 'Task not implemented yet';
+                }
+
+                const endTime = getCurrentTime();
+                const inferenceTime = ((endTime - startTime) / 1000).toFixed(2);
+                performance.textContent = `Inference time: ${inferenceTime}s`;
+                
+            } catch (error) {
+                console.error('Inference error:', error);
+                showStatus('Error during inference', 'error');
+                output.textContent = 'Error occurred during processing';
+            } finally {
+                runBtn.disabled = false;
+                hideStatus();
+            }
+        }
+
+        // Event listeners
+        runBtn.addEventListener('click', runInference);
+        
+        clearBtn.addEventListener('click', () => {
+            inputText.value = '';
+            output.textContent = 'Ready to run AI locally in your browser!';
+            performance.textContent = '';
+        });
+
+        modelSelect.addEventListener('change', () => {
+            currentPipeline = null;
+        });
+
+        // Initialize
+        updateModelOptions();
+        
+        // Auto-load first model
+        setTimeout(() => {
+            loadModel();
+        }, 1000);
+    </script>
+</body>
+</html>
